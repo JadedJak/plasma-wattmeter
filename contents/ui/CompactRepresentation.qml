@@ -49,6 +49,8 @@ MouseArea {
             Kirigami.Icon {
                 visible: compact.m.showProfileIcon
                 source: compact.m.profileIcon
+                isMask: true
+                color: Kirigami.Theme.textColor
                 Layout.preferredHeight: compact.iconW
                 Layout.preferredWidth: compact.iconW
                 Layout.rightMargin: compact.gap

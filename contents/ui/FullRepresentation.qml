@@ -118,6 +118,8 @@ Item {
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
                         source: m.profileIcon
+                        isMask: true
+                        color: Kirigami.Theme.textColor
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small
                         Layout.preferredHeight: Kirigami.Units.iconSizes.small
                         opacity: 0.7

@@ -54,10 +54,12 @@ PlasmoidItem {
         return NaN;
     }
     readonly property real negotiatedW: contractV * contractA
-    // Same icons and labels as Plasma's battery applet (powerdevil batterymonitor)
-    readonly property string profileIcon: powerProfile === "power-saver" ? "battery-profile-powersave-symbolic"
-                                        : powerProfile === "balanced" ? "speedometer"
-                                        : powerProfile === "performance" ? "battery-profile-performance-symbolic"
+    // Breeze's power-profile icons, bundled so icon themes that redraw them (e.g.
+    // WhiteSur's lightning bolt for Performance) can't clash with the charging bolt.
+    // Labels match Plasma's battery applet.
+    readonly property string profileIcon: powerProfile === "power-saver" ? Qt.resolvedUrl("../icons/profile-powersave.svg")
+                                        : powerProfile === "balanced" ? Qt.resolvedUrl("../icons/profile-balanced.svg")
+                                        : powerProfile === "performance" ? Qt.resolvedUrl("../icons/profile-performance.svg")
                                         : ""
     readonly property string profileName: powerProfile === "power-saver" ? i18n("Power Save")
                                         : powerProfile === "balanced" ? i18n("Balanced")

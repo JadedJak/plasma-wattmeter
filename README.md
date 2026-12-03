@@ -7,12 +7,12 @@ whole-system power draw, USB-PD charger details and battery health.
 <p align="center"><img src="screenshots/panel.png" width="420" alt="Panel readouts: charging, discharging, battery + system"></p>
 
 The panel shows a bolt and the live rate (`+6.1 W` while charging, `−8.3 W` on battery).
-Next to the bolt, an icon shows the active power profile when it isn't Balanced (the
-same icons as Plasma's battery applet), and a thin bar underneath shows the charge
+Next to the bolt, an icon shows the active power profile when it isn't Balanced (Breeze's
+rocket, leaf and gauge, bundled so icon themes can't swap them for look-alikes), and a thin bar underneath shows the charge
 level: green while charging, red at 20% or less on battery. The readout keeps a
 fixed width as the number changes; it only widens when the profile icon appears.
 
-<p align="center"><img src="screenshots/panel-profile.png" width="700" alt="Panel readouts: Power Save on battery, Balanced, charging, charging on Power Save, Performance at low battery"></p>
+<p align="center"><img src="screenshots/panel-profile.png" width="700" alt="Panel readouts: charging and discharging on Performance, charging on Balanced, Power Save at low battery, Balanced with the icon set to Always"></p>
 
 Both can be changed in the widget's settings (**Power profile icon:** Never / When not
 Balanced / Always, and **Show charge level bar under the readout**).
@@ -60,3 +60,8 @@ The widget runs it every 2 seconds (configurable).
 
 Developed on a Framework Laptop 13. Other laptops should work wherever the
 kernel exposes the same sysfs data.
+
+## Credits
+
+The power profile icons in `contents/icons/` are from KDE's
+[Breeze icon theme](https://invent.kde.org/frameworks/breeze-icons) (LGPL-2.1-or-later / LGPL-3.0-or-later).
