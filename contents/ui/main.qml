@@ -63,7 +63,7 @@ PlasmoidItem {
                                         : powerProfile === "balanced" ? i18n("Balanced")
                                         : powerProfile === "performance" ? i18n("Performance")
                                         : powerProfile
-    readonly property bool profileInPanel: profileIcon !== "" && (Plasmoid.configuration.profileInPanel === 2
+    readonly property bool showProfileIcon: profileIcon !== "" && (Plasmoid.configuration.profileInPanel === 2
                                            || (Plasmoid.configuration.profileInPanel === 1 && powerProfile !== "balanced"))
     readonly property string portLabel: {
         if (!portLocation) return "—";

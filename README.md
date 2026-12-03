@@ -10,7 +10,7 @@ The panel shows a bolt and the live rate (`+6.1 W` while charging, `−8.3 W` on
 Next to the bolt, an icon shows the active power profile when it isn't Balanced (the
 same icons as Plasma's battery applet), and a thin bar underneath shows the charge
 level: green while charging, red at 20% or less on battery. The readout keeps a
-fixed width, so it doesn't resize when the icon appears or the number changes.
+fixed width as the number changes; it only widens when the profile icon appears.
 
 <p align="center"><img src="screenshots/panel-profile.png" width="700" alt="Panel readouts: Power Save on battery, Balanced, charging, charging on Power Save, Performance at low battery"></p>
 

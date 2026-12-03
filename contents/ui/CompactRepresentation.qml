@@ -10,15 +10,14 @@ MouseArea {
 
     readonly property color textColor: Kirigami.Theme.textColor
 
-    // Fixed footprint: always reserve room for the bolt, the profile icon (unless
-    // set to Never) and the widest readout, so the widget never changes width.
-    // Icons sit on the left, the number is right-aligned; spare room is the gap
-    // between them.
+    // Footprint: the bolt, the profile icon only while it is shown, and the widest
+    // readout, so a changing number never resizes the widget (only the profile
+    // icon appearing does). Icons sit on the left, the number is right-aligned.
     readonly property int gap: Math.round(Kirigami.Units.smallSpacing * 0.75)
     readonly property int boltW: Math.round(Math.round(label.implicitHeight * 0.8) * 0.7)
     readonly property int iconW: Math.round(label.implicitHeight * 0.9)
     readonly property int contentW: (Plasmoid.configuration.showIcon ? boltW + gap : 0)
-                                  + (Plasmoid.configuration.profileInPanel > 0 ? iconW + gap : 0)
+                                  + (m.showProfileIcon ? iconW + gap : 0)
                                   + Math.ceil(metrics.width)
 
     hoverEnabled: true
@@ -48,7 +47,7 @@ MouseArea {
             }
 
             Kirigami.Icon {
-                visible: compact.m.profileInPanel
+                visible: compact.m.showProfileIcon
                 source: compact.m.profileIcon
                 Layout.preferredHeight: compact.iconW
                 Layout.preferredWidth: compact.iconW
