@@ -20,12 +20,32 @@ Balanced / Always, and **Show charge level bar under the readout**).
 Click it for a popup with:
 
 - The live battery rate, time to full or time left, and charge level
-- The active power profile
+- A power profile selector (Power Save / Balanced / Performance), with the reason when
+  Performance is unavailable or reduced, or when an app is holding a profile
+- A **Block sleep and screen locking** switch, plus the apps currently blocking sleep
+  (each can be unblocked)
 - Tiles for the charger (rated W, negotiated V × A), the system draw and the battery rate
 - A graph of battery and system wattage over the last 10 minutes
 - Battery health, cycle count, temperature, capacity vs. design, and voltage/current
 - Charger details: negotiated power, protocol, port and offered voltages, plus this session's average and peak rate
+- Batteries of other devices (mouse, keyboard, headset...), when UPower reports any
 - Recent charging sessions with average charge rate
+- The charge limit, on laptops whose kernel exposes one, and a link to Energy Saving settings
+
+Middle-click the panel readout to toggle sleep blocking, like Plasma's battery icon.
+The right-click menu has the same toggle and the settings link.
+
+### Replacing Plasma's battery icon
+
+With the profile selector and sleep controls, Watt Meter can stand in for Plasma's
+**Power and Battery** tray icon. To hide that icon: right-click the system tray →
+**Configure System Tray…** → **Entries** → **Power and Battery** → **Disabled**.
+Low-battery warnings come from Plasma's power service, not the tray icon, so they keep working.
+
+The profile and sleep controls reuse the same component as Plasma's own battery applet
+(`org.kde.plasma.private.batterymonitor`). That module is internal to KDE, so a future
+Plasma release could change it. If it fails to load, those two controls are hidden and
+the rest of the widget keeps working; the active profile is still shown, read over D-Bus.
 
 ## Install
 

@@ -21,7 +21,12 @@ MouseArea {
                                   + Math.ceil(metrics.width)
 
     hoverEnabled: true
-    onClicked: m.expanded = !m.expanded
+    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+    // Middle click toggles "block sleep and screen locking", like Plasma's battery icon.
+    onClicked: mouse => {
+        if (mouse.button === Qt.MiddleButton) m.toggleSleepBlock();
+        else m.expanded = !m.expanded;
+    }
 
     Layout.minimumWidth: contentW + Kirigami.Units.smallSpacing * 2
     Layout.preferredWidth: Layout.minimumWidth

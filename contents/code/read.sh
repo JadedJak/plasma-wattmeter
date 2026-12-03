@@ -24,7 +24,7 @@ if [ -n "$bat" ]; then
     printf '{"status":%s,"capacity":%s' "$(str "$bat/status")" "$(num "$bat/capacity")"
     for k in charge_now charge_full charge_full_design energy_now energy_full \
              energy_full_design current_now power_now voltage_now \
-             voltage_min_design cycle_count; do
+             voltage_min_design cycle_count charge_control_end_threshold; do
         printf ',"%s":%s' "$k" "$(num "$bat/$k")"
     done
     printf ',"manufacturer":%s,"model":%s,"technology":%s}' \

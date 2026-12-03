@@ -114,7 +114,8 @@ Item {
                     opacity: 0.7
                 }
                 RowLayout {
-                    visible: m.profileIcon !== ""
+                    // Read-only fallback when the profile selector isn't available
+                    visible: m.profileIcon !== "" && !m.canSwitchProfile
                     spacing: Kirigami.Units.smallSpacing
                     Kirigami.Icon {
                         source: m.profileIcon
@@ -169,6 +170,162 @@ Item {
             }
         }
 
+        // Power profile selector (segmented control)
+        Rectangle {
+            id: seg
+            visible: m.canSwitchProfile
+            Layout.fillWidth: true
+            implicitHeight: Math.round(Kirigami.Units.gridUnit * 2.1)
+            radius: Kirigami.Units.cornerRadius
+            color: full.subtle
+            readonly property var choices: m.pp ? ["power-saver", "balanced", "performance"].filter(p => m.pp.profiles.indexOf(p) >= 0) : []
+            RowLayout {
+                anchors { fill: parent; margins: 3 }
+                spacing: 3
+                Repeater {
+                    model: seg.choices
+                    delegate: Rectangle {
+                        id: opt
+                        required property string modelData
+                        readonly property bool active: m.powerProfile === modelData
+                        readonly property bool blocked: modelData === "performance" && m.pp !== null && m.pp.inhibitionReason !== ""
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1
+                        radius: Math.max(2, Kirigami.Units.cornerRadius - 2)
+                        color: active ? Kirigami.Theme.highlightColor
+                             : optMouse.containsMouse ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+                             : "transparent"
+                        opacity: blocked ? 0.4 : 1
+                        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: Kirigami.Units.smallSpacing
+                            Kirigami.Icon {
+                                source: m.iconFor(opt.modelData)
+                                isMask: true
+                                color: opt.active ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            }
+                            PlasmaComponents.Label {
+                                text: m.nameFor(opt.modelData)
+                                color: opt.active ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+                                font.weight: opt.active ? Font.DemiBold : Font.Normal
+                            }
+                        }
+                        MouseArea {
+                            id: optMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: !opt.blocked && !opt.active
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: m.setProfile(opt.modelData)
+                        }
+                    }
+                }
+            }
+        }
+        // Why a profile is unavailable, reduced, or held by an app
+        PlasmaComponents.Label {
+            visible: text !== ""
+            Layout.fillWidth: true
+            Layout.topMargin: -Kirigami.Units.smallSpacing
+            wrapMode: Text.WordWrap
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+            color: m.pp && m.pp.profileError ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+            text: {
+                if (!m.canSwitchProfile) return "";
+                const notes = [];
+                if (m.pp.profileError) notes.push(i18n("Couldn't switch profile: %1", m.pp.profileError));
+                if (m.pp.inhibitionReason) notes.push(i18n("Performance mode is unavailable because %1.", m.reasonText(m.pp.inhibitionReason)));
+                if (m.pp.degradationReason && m.powerProfile === "performance")
+                    notes.push(i18n("Performance may be reduced because %1.", m.reasonText(m.pp.degradationReason)));
+                const holds = m.pp.profileHolds || {};
+                for (const key of Object.keys(holds)) {
+                    const h = holds[key];
+                    if (typeof h === "string") notes.push(i18n("%1 is holding %2.", key, m.nameFor(h)));
+                    else if (h && (h.Profile || h.profile))
+                        notes.push(i18n("%1 is holding %2%3.", h.ApplicationId || h.applicationId || key,
+                                        m.nameFor(h.Profile || h.profile), (h.Reason || h.reason) ? " (" + (h.Reason || h.reason) + ")" : ""));
+                }
+                return notes.join("\n");
+            }
+        }
+
+        // Sleep and screen locking
+        ColumnLayout {
+            visible: m.inh !== null
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            RowLayout {
+                Layout.fillWidth: true
+                PlasmaComponents.Label {
+                    text: i18n("Block sleep and screen locking")
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+                PlasmaComponents.Switch {
+                    id: sleepSwitch
+                    checked: m.sleepBlocked
+                    onToggled: {
+                        m.toggleSleepBlock();
+                        checked = Qt.binding(() => m.sleepBlocked);
+                    }
+                }
+            }
+            PlasmaComponents.Label {
+                visible: m.inh !== null && (m.inh.isManuallyInhibitedError || (m.sleepBlocked && m.inh.isLidPresent && m.inh.triggersLidAction))
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+                color: m.inh && m.inh.isManuallyInhibitedError ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
+                opacity: m.inh && m.inh.isManuallyInhibitedError ? 1 : 0.6
+                text: m.inh && m.inh.isManuallyInhibitedError ? i18n("Couldn't block sleep and screen locking.")
+                                                              : i18n("Closing the lid will still put the laptop to sleep.")
+            }
+            // Apps currently asking to block sleep (video players, calls, downloads...)
+            Repeater {
+                model: m.inh ? m.inh.requestedInhibitions : []
+                delegate: RowLayout {
+                    id: blocker
+                    required property var modelData
+                    visible: modelData.active
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing * 2
+                    opacity: modelData.allowed ? 1 : 0.55
+                    Kirigami.Icon {
+                        source: blocker.modelData.icon || "dialog-information"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        Layout.fillWidth: true
+                        PlasmaComponents.Label {
+                            text: blocker.modelData.allowed
+                                  ? i18n("%1 is blocking sleep", blocker.modelData.prettyName || blocker.modelData.appName)
+                                  : i18n("%1 is not allowed to block sleep", blocker.modelData.prettyName || blocker.modelData.appName)
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        PlasmaComponents.Label {
+                            visible: text !== ""
+                            text: blocker.modelData.reason
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+                            opacity: 0.6
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+                    PlasmaComponents.ToolButton {
+                        text: blocker.modelData.allowed ? i18n("Unblock") : i18n("Allow")
+                        onClicked: m.inh.setInhibitionAllowed(blocker.modelData.appName, blocker.modelData.reason, !blocker.modelData.allowed)
+                    }
+                }
+            }
+        }
+
         // Power flow tiles
         RowLayout {
             Layout.fillWidth: true
@@ -178,7 +335,7 @@ Item {
                 value: m.pluggedIn ? (isNaN(m.chargerMaxW) ? i18n("AC") : Math.round(m.chargerMaxW) + " W") : "—"
                 detail: !m.pluggedIn ? i18n("Unplugged")
                       : isNaN(m.contractV) ? i18n("Connected")
-                      : m.contractV.toFixed(0) + " V · " + m.contractA.toFixed(1) + " A"
+                      : m.contractV.toFixed(0) + " V · " + (m.contractA % 0.1 > 0.001 ? m.contractA.toFixed(2) : m.contractA.toFixed(1)) + " A"
                 opacity: m.pluggedIn ? 1 : 0.55
             }
             Tile {
@@ -279,6 +436,59 @@ Item {
             }
         }
 
+        // Other devices' batteries (mouse, keyboard, headset...)
+        SectionTitle { text: i18n("Devices"); visible: m.devices.length > 0 }
+        Repeater {
+            model: m.devices.length
+            delegate: RowLayout {
+                id: dev
+                required property int index
+                readonly property var d: m.devices[index]
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing * 2
+                Kirigami.Icon {
+                    source: ({ mouse: "input-mouse", keyboard: "input-keyboard", headset: "audio-headset",
+                               headphones: "audio-headphones", speakers: "audio-speakers", phone: "smartphone",
+                               tablet: "input-tablet", touchpad: "input-touchpad", "gaming-input": "input-gamepad",
+                               pen: "draw-freehand", "bluetooth-generic": "preferences-system-bluetooth" })[dev.d.kind] || "battery"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                }
+                PlasmaComponents.Label {
+                    text: dev.d.model || dev.d.vendor || dev.d.kind
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                PlasmaComponents.Label {
+                    visible: dev.d.state === "charging"
+                    text: i18n("Charging")
+                    font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+                    color: Kirigami.Theme.positiveTextColor
+                }
+                Rectangle {
+                    Layout.preferredWidth: full.u * 3
+                    implicitHeight: 4
+                    radius: 2
+                    color: full.subtle
+                    Rectangle {
+                        width: parent.width * Math.min(100, dev.d.percent) / 100
+                        height: parent.height
+                        radius: 2
+                        color: dev.d.state === "charging" ? Kirigami.Theme.positiveTextColor
+                             : dev.d.percent <= 20 ? Kirigami.Theme.negativeTextColor
+                             : Kirigami.Theme.textColor
+                        opacity: dev.d.state === "charging" || dev.d.percent <= 20 ? 1 : 0.6
+                    }
+                }
+                PlasmaComponents.Label {
+                    text: dev.d.percent + "%"
+                    font.features: { "tnum": 1 }
+                    horizontalAlignment: Text.AlignRight
+                    Layout.preferredWidth: full.u * 2.2
+                }
+            }
+        }
+
         // Recent charging sessions
         SectionTitle { text: i18n("Recent charging"); visible: m.sessions.length > 0 }
         Repeater {
@@ -310,6 +520,24 @@ Item {
                     Layout.preferredWidth: full.u * 4
                     horizontalAlignment: Text.AlignRight
                 }
+            }
+        }
+
+        // Footer
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            PlasmaComponents.Label {
+                visible: m.chargeLimit > 0 && m.chargeLimit < 100
+                text: i18n("Charge limit: %1%", m.chargeLimit)
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize * 0.85
+                opacity: 0.6
+            }
+            Item { Layout.fillWidth: true }
+            PlasmaComponents.ToolButton {
+                text: i18n("Energy Saving Settings…")
+                icon.name: "configure"
+                onClicked: m.openEnergySettings()
             }
         }
     }
